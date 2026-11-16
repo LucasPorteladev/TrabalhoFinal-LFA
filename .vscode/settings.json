@@ -1,0 +1,8 @@
+{
+  "files.associations": {
+    "*.h": "c"
+  },
+  "files.exclude": {
+    "**/*.o": true
+  }
+}

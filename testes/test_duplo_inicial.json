@@ -1,0 +1,14 @@
+{ "automato1" : {
+  "alfabeto": ["0", "1"],
+  "estados": ["s0", "s1", "s2"],
+  "estados-finais": ["s2"],
+  "estados-iniciais": ["s0", "s1"],
+  "transicoes":[
+    ["s0", "s0", "0"],
+    ["s0", "s0", "1"],
+    ["s0", "s1", "1"],
+    ["s1", "s2", "0"],
+    ["s2", "s2", "0"],
+    ["s2", "s2", "1"]
+  ]
+} }

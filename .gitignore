@@ -1,0 +1,22 @@
+# Arquivos produzidos pela compilacao e pela execucao.
+/bin/
+/build/
+/relatorios/
+/saidas/
+/resultado.json
+*.o
+*.obj
+*.exe
+*.a
+*.so
+*.dll
+testes/temporario_lfa_*.json
+testes/exportacao_*.json
+
+# Arquivos locais do editor e do sistema operacional.
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+Desktop.ini
