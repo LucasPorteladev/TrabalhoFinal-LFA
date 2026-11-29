@@ -4,6 +4,10 @@ Simulador de autômatos finitos com dez operações implementadas em C11.
 O menu do terminal e o laboratório HTML usam o mesmo código C e leem
 arquivos JSON da pasta `entradas/`.
 
+O clone já contém `entradas/`, `bin/` e `saidas/`. Os comandos
+abaixo compilam o executável de cada modo para o seu sistema. O Git
+ignora os executáveis em `bin/` e os JSONs gerados em `saidas/`.
+
 ## Executar no Windows
 
 Abra o PowerShell na raiz do repositório, na pasta que contém
@@ -23,10 +27,9 @@ Abra o PowerShell na raiz do repositório, na pasta que contém
   Em um novo PowerShell, verifique a instalação com `python --version`.
   [Instalador do Python para Windows](https://www.python.org/downloads/windows/)
 
-O script encontra o GCC na instalação padrão do MSYS2 ou no `PATH`.
-Para uma instalação em outro local, acrescente
-`-CompilerPath "C:\caminho\bin\gcc.exe"` ao comando de execução,
-usando o caminho do seu compilador.
+O script procura o GCC no `PATH` e nas instalações usuais na unidade do
+Windows. Para usar outro local, acrescente `-CompilerPath` ao comando
+com o caminho do seu compilador, como `"..\ferramentas\bin\gcc.exe"`.
 
 ### Menu pelo terminal
 
@@ -85,7 +88,7 @@ Na raiz, execute `python web/servidor.py --porta 8080` no Windows ou
 1. Coloque seus arquivos JSON em `entradas/` e escolha uma operação no
    menu.
 2. Digite o número exibido ao lado do arquivo, o nome com ou sem
-   `.json` ou o caminho completo para um arquivo de outra pasta.
+   `.json` ou um caminho para um arquivo de outra pasta, como `..\outro.json`.
    Use **0** ou **Enter** no seletor para cancelar.
 3. Depois de gerar um autômato, informe o nome do JSON para gravá-lo em
    `saidas/` ou pressione **Enter** para voltar ao menu. A opção **10**
@@ -108,10 +111,10 @@ Na raiz, execute `python web/servidor.py --porta 8080` no Windows ou
 
 ### Pasta de saídas
 
-Os dois modos gravam na pasta `saidas/` da raiz do projeto e a criam
-automaticamente ao salvar. Informe só o nome do arquivo. Por exemplo,
-`uniao` gera `saidas/uniao.json`. Arquivos com o mesmo nome só são
-substituídos após confirmação. O Git ignora essa pasta.
+Os dois modos gravam na pasta `saidas/` da raiz do projeto. Se ela
+estiver ausente, o programa a recria ao salvar. Informe só o nome do
+arquivo. Por exemplo, `uniao` gera `saidas/uniao.json`. Arquivos com
+o mesmo nome só são substituídos após confirmação.
 
 - As operações entre dois AFDs podem ser testadas com os exemplos
   [`afd_a.json`](entradas/afd_a.json) e [`afd_b.json`](entradas/afd_b.json).
@@ -180,5 +183,5 @@ vazias. O campo opcional `descricao` aceita um texto informativo.
 | `src/interface/` | Menu do terminal e adaptador C do laboratório. |
 | `web/` | Servidor em Python e interface HTML, CSS e JavaScript. |
 | `entradas/` | Exemplos e pasta para os JSONs do usuário. |
-
-`compilar.ps1` e `Makefile` compilam os executáveis em `bin/`.
+| `bin/` | Executáveis compilados por `compilar.ps1` ou `make`. |
+| `saidas/` | JSONs gravados pelo terminal ou pelo laboratório. |

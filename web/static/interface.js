@@ -56,7 +56,7 @@ async function respostaJSON(url, opcoes) {
 }
 
 // Envia a escolha e suas entradas ao servidor que executa o motor em C.
-function chamarMotor(dados, url = '/api/operar') {
+function chamarMotor(dados, url = './api/operar') {
     return respostaJSON(url, {
         method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(dados),
     });
@@ -357,11 +357,11 @@ id('formulario-saida').addEventListener('submit', evento => {
     trabalhar(async () => {
         let resposta;
         try {
-            resposta = await chamarMotor(pedido, '/api/salvar');
+            resposta = await chamarMotor(pedido, './api/salvar');
         } catch (falha) {
             if (falha.status !== 409) throw falha;
             if (!dialogoSaida.open || !window.confirm('Arquivo existente. Substituir?')) return;
-            resposta = await chamarMotor({...pedido, substituir: true}, '/api/salvar');
+            resposta = await chamarMotor({...pedido, substituir: true}, './api/salvar');
         }
         dialogoSaida.close();
         notificar(`Salvo em ${resposta.dados.caminho}.`);
@@ -390,7 +390,7 @@ new ResizeObserver(desenharPainel).observe(id('diagrama'));
 
 // Carrega o catálogo inicial e abre um exemplo em A quando disponível.
 trabalhar(async () => {
-    const {dados} = await respostaJSON('/api/exemplos');
+    const {dados} = await respostaJSON('./api/exemplos');
     // Indexa os exemplos pelo nome que o seletor usa.
     exemplos = new Map(dados.map(exemplo => [exemplo.nome, exemplo]));
     for (const {seletor} of Object.values(operandos)) {

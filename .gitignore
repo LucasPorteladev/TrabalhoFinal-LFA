@@ -1,8 +1,6 @@
 # Arquivos produzidos pela compilacao e pela execucao.
-/bin/
 /build/
 /relatorios/
-/saidas/
 /resultado.json
 *.o
 *.obj

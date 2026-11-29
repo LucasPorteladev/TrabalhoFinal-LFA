@@ -10,8 +10,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 
+# Localiza os arquivos do clone a partir deste módulo, qualquer que seja o diretório de execução.
 RAIZ = Path(__file__).resolve().parent.parent
-ESTATICOS = Path(__file__).resolve().parent / 'static'
+ESTATICOS = RAIZ / 'web' / 'static'
 ARQUIVOS = {
     '/': ('index.html', 'text/html'),
     '/estilo.css': ('estilo.css', 'text/css'),
