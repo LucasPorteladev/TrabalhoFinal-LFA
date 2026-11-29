@@ -1,29 +1,24 @@
 CC = gcc
 CFLAGS = -std=c11 -Wall -Wextra -Wpedantic -O2
+PYTHON ?= python3
 COMUM = $(wildcard src/comum/*.c src/exercicio*/*.c)
+CABECALHOS = $(wildcard src/comum/*.h src/exercicio*/*.h)
+MENU = src/interface/menu.c src/interface/arquivos_entrada.c
 
-.PHONY: all testar sanitizar gui clean
+.PHONY: all web clean
 all: bin/lfa
 
 bin:
 	mkdir -p bin
 
-bin/lfa: $(COMUM) src/main.c src/interface/menu.c src/interface/arquivos_exemplos.c $(wildcard src/comum/*.h src/exercicio*/*.h src/interface/*.h) | bin
-	$(CC) $(CFLAGS) $(COMUM) src/main.c src/interface/menu.c src/interface/arquivos_exemplos.c -o $@
+bin/lfa: $(COMUM) $(MENU) $(CABECALHOS) src/interface/arquivos_entrada.h | bin
+	$(CC) $(CFLAGS) $(COMUM) $(MENU) -o $@
 
-bin/test_conversao: $(COMUM) testes/test_conversao.c testes/test_operacoes.c testes/test_exportacao.c testes/casos.h $(wildcard src/comum/*.h src/exercicio*/*.h) | bin
-	$(CC) $(CFLAGS) $(COMUM) testes/test_conversao.c testes/test_operacoes.c testes/test_exportacao.c -o $@
+bin/lfa_lote: $(COMUM) src/interface/lote.c $(CABECALHOS) | bin
+	$(CC) $(CFLAGS) $(COMUM) src/interface/lote.c -o $@
 
-testar: bin/test_conversao
-	./bin/test_conversao testes
-
-sanitizar: | bin
-	$(CC) -std=c11 -Wall -Wextra -Wpedantic -g -O1 -fsanitize=address,undefined -fno-omit-frame-pointer $(COMUM) testes/test_conversao.c testes/test_operacoes.c testes/test_exportacao.c -o bin/test_sanitizado
-	./bin/test_sanitizado testes
-
-# Este alvo requer GCC/MinGW-w64 para Windows.
-gui: | bin
-	$(CC) $(CFLAGS) -mwindows $(COMUM) src/interface/grafica_windows.c -o bin/lfa_gui.exe -lcomdlg32 -lgdi32 -luser32 -lm
+web: bin/lfa_lote
+	$(PYTHON) web/servidor.py --motor bin/lfa_lote
 
 clean:
-	rm -f bin/lfa bin/test_conversao bin/test_sanitizado bin/lfa_gui.exe
+	rm -f bin/lfa bin/lfa_lote

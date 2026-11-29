@@ -1,4 +1,5 @@
 { "automato1" : {
+  "descricao": "Palavras sobre {a,b} terminadas em a.",
   "alfabeto": ["a", "b"],
   "estados": ["A0", "A1"],
   "estados-finais": ["A1"],

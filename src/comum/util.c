@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+/* Guarda a mensagem quando solicitada e retorna zero para indicar falha. */
 int erro_definir(Erro *erro, const char *formato, ...)
 {
     if (erro) {
@@ -16,12 +17,14 @@ int erro_definir(Erro *erro, const char *formato, ...)
     return 0;
 }
 
+/* Redimensiona o vetor após verificar se o tamanho total cabe em size_t. */
 void *memoria_vetor(void *anterior, size_t quantidade, size_t tamanho)
 {
     if (!tamanho || quantidade > SIZE_MAX / tamanho) return NULL;
     return realloc(anterior, quantidade * tamanho);
 }
 
+/* Aloca uma cópia independente da string, incluindo o terminador. */
 char *texto_copiar(const char *texto)
 {
     size_t tamanho = strlen(texto) + 1;
@@ -30,6 +33,7 @@ char *texto_copiar(const char *texto)
     return copia;
 }
 
+/* Verifica as sequências de bytes e a validade de cada ponto de código Unicode. */
 int utf8_valido(const char *texto)
 {
     const unsigned char *p = (const unsigned char *)texto;
@@ -55,6 +59,7 @@ int utf8_valido(const char *texto)
     return 1;
 }
 
+/* Aumenta a capacidade quando necessário e concatena mantendo o byte NUL final. */
 int buffer_adicionar(Buffer *buffer, const char *texto, Erro *erro)
 {
     size_t tamanho = strlen(texto), necessario;
@@ -78,12 +83,14 @@ int buffer_adicionar(Buffer *buffer, const char *texto, Erro *erro)
     return 1;
 }
 
+/* Usa a concatenação de texto para acrescentar um único byte ao buffer. */
 int buffer_caractere(Buffer *buffer, char caractere, Erro *erro)
 {
     char texto[2] = {caractere, '\0'};
     return buffer_adicionar(buffer, texto, erro);
 }
 
+/* Libera o texto e reinicia o buffer para permitir sua reutilização. */
 void buffer_liberar(Buffer *buffer)
 {
     free(buffer->dados);

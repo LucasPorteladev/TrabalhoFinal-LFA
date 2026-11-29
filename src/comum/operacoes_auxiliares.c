@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+/* Localiza o estado pelo nome e retorna SIZE_MAX se ele estiver ausente. */
 size_t automato_indice_estado(const Automato *a, const char *nome)
 {
     size_t i;
@@ -11,6 +12,7 @@ size_t automato_indice_estado(const Automato *a, const char *nome)
     return SIZE_MAX;
 }
 
+/* Expande o conjunto pelas transições λ até que nenhum estado novo seja encontrado. */
 void automato_fecho_lambda(const Automato *a, unsigned char *conjunto)
 {
     int mudou;
@@ -28,6 +30,7 @@ void automato_fecho_lambda(const Automato *a, unsigned char *conjunto)
     } while (mudou);
 }
 
+/* Combina o prefixo com o primeiro número que produz um nome livre. */
 int automato_nome_novo(const Automato *a, const char *prefixo, char *nome, size_t tamanho, Erro *erro)
 {
     size_t numero = 0;
@@ -38,6 +41,7 @@ int automato_nome_novo(const Automato *a, const char *prefixo, char *nome, size_
     return 1;
 }
 
+/* Verifica as regras de determinismo e aceita AFDs com transições ausentes. */
 int afd_validar(const Automato *a, Erro *erro)
 {
     size_t i, j;
@@ -55,6 +59,7 @@ int afd_validar(const Automato *a, Erro *erro)
     return 1;
 }
 
+/* Busca o destino para um estado e um símbolo. SIZE_MAX indica transição ausente. */
 size_t afd_destino(const Automato *a, size_t origem, const char *simbolo)
 {
     size_t i;
@@ -66,6 +71,7 @@ size_t afd_destino(const Automato *a, size_t origem, const char *simbolo)
     return SIZE_MAX;
 }
 
+/* Completa uma cópia do AFD com o alfabeto pedido e um estado de erro se necessário. */
 int afd_completar(const Automato *a, const ListaStrings *alfabeto, Automato *saida, Erro *erro)
 {
     Automato completo = {0};
@@ -102,6 +108,7 @@ falha:
 
 typedef struct { size_t a, b; } ParEstados;
 
+/* Registra o par descoberto e atribui a ele um nome de estado do produto. */
 static int adicionar_par(ParEstados **pares, size_t *quantidade, ParEstados par,
                          Automato *resultado, Erro *erro)
 {
@@ -114,6 +121,7 @@ static int adicionar_par(ParEstados **pares, size_t *quantidade, ParEstados par,
     return lista_adicionar(&resultado->estados, nome, erro);
 }
 
+/* Constrói o AFD da união, intersecção ou diferença sobre o alfabeto combinado. */
 int afd_produto(const Automato *a, const Automato *b, TipoProduto tipo, Automato *saida, Erro *erro)
 {
     Automato ca = {0}, cb = {0}, resultado = {0};
@@ -140,6 +148,8 @@ int afd_produto(const Automato *a, const Automato *b, TipoProduto tipo, Automato
         ParEstados atual = pares[cabeca];
         int final_a = lista_contem(&ca.finais, ca.estados.itens[atual.a]);
         int final_b = lista_contem(&cb.finais, cb.estados.itens[atual.b]);
+        /* União, intersecção e diferença usam as mesmas transições do produto.
+           A operação escolhida determina quais pares são finais. */
         int final = tipo == PRODUTO_UNIAO ? (final_a || final_b) :
                     tipo == PRODUTO_INTERSECCAO ? (final_a && final_b) : (final_a && !final_b);
         if (final && !lista_adicionar(&resultado.finais, resultado.estados.itens[cabeca], erro)) goto fim;

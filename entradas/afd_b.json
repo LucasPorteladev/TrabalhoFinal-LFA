@@ -1,4 +1,5 @@
 { "automato1" : {
+  "descricao": "Palavras sobre {a,b} com quantidade par de b, incluindo a palavra vazia.",
   "alfabeto": ["a", "b"],
   "estados": ["B0", "B1"],
   "estados-finais": ["B0"],

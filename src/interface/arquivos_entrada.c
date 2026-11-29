@@ -1,4 +1,4 @@
-#include "arquivos_exemplos.h"
+#include "arquivos_entrada.h"
 #include <ctype.h>
 #include <stdlib.h>
 #include <string.h>
@@ -11,6 +11,7 @@
 #include <sys/stat.h>
 #endif
 
+/* Reconhece a extensão .json em maiúsculas ou minúsculas. */
 static int extensao_json(const char *nome)
 {
     size_t n = strlen(nome), i;
@@ -21,12 +22,14 @@ static int extensao_json(const char *nome)
     return 1;
 }
 
+/* Ordena os nomes para que a numeração do menu siga a lista exibida. */
 static int comparar_nomes(const void *a, const void *b)
 {
     return strcmp(*(const char *const *)a, *(const char *const *)b);
 }
 
 #ifdef _WIN32
+/* Usa a API Unicode do Windows e devolve os nomes JSON em UTF-8. */
 static int listar_pasta(const char *pasta, ListaStrings *nomes, Erro *erro)
 {
     Buffer busca = {0};
@@ -37,7 +40,7 @@ static int listar_pasta(const char *pasta, ListaStrings *nomes, Erro *erro)
     DWORD codigo;
     if (!buffer_adicionar(&busca, pasta, erro) || !buffer_adicionar(&busca, "/*", erro)) goto fim;
     tamanho = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, busca.dados, -1, NULL, 0);
-    if (!tamanho) { erro_definir(erro, "Caminho dos exemplos nao esta em UTF-8 valido."); goto fim; }
+    if (!tamanho) { erro_definir(erro, "Caminho da pasta nao esta em UTF-8 valido."); goto fim; }
     amplo = memoria_vetor(NULL, (size_t)tamanho, sizeof *amplo);
     if (!amplo) { erro_definir(erro, "Memoria insuficiente."); goto fim; }
     MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, busca.dados, -1, amplo, tamanho);
@@ -52,7 +55,7 @@ static int listar_pasta(const char *pasta, ListaStrings *nomes, Erro *erro)
         char *nome;
         if (item.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) continue;
         tamanho = WideCharToMultiByte(CP_UTF8, 0, item.cFileName, -1, NULL, 0, NULL, NULL);
-        if (!tamanho) { erro_definir(erro, "Nome de exemplo invalido."); goto fim; }
+        if (!tamanho) { erro_definir(erro, "Nome de arquivo invalido."); goto fim; }
         nome = malloc((size_t)tamanho);
         if (!nome) { erro_definir(erro, "Memoria insuficiente."); goto fim; }
         WideCharToMultiByte(CP_UTF8, 0, item.cFileName, -1, nome, tamanho, NULL, NULL);
@@ -70,6 +73,7 @@ fim:
     return ok;
 }
 #else
+/* Percorre a pasta com a API POSIX e seleciona os arquivos JSON regulares. */
 static int listar_pasta(const char *pasta, ListaStrings *nomes, Erro *erro)
 {
     DIR *diretorio = opendir(pasta);
@@ -103,7 +107,8 @@ static int listar_pasta(const char *pasta, ListaStrings *nomes, Erro *erro)
 }
 #endif
 
-int exemplos_listar(const char *pasta, ListaStrings *nomes, Erro *erro)
+/* Monta e ordena o catálogo antes de substituir a lista anterior. */
+int entradas_listar(const char *pasta, ListaStrings *nomes, Erro *erro)
 {
     ListaStrings encontrados = {0};
     if (!listar_pasta(pasta, &encontrados, erro)) { lista_liberar(&encontrados); return 0; }

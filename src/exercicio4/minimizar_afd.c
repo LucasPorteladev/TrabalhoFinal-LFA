@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+/* Usa uma tabela de pares para agrupar os estados alcançáveis equivalentes. */
 int minimizar_afd(const Automato *entrada, Automato *saida, Erro *erro)
 {
     Automato completo = {0}, minimo = {0};
@@ -33,6 +34,7 @@ int minimizar_afd(const Automato *entrada, Automato *saida, Erro *erro)
     if (n > SIZE_MAX / n) { erro_definir(erro, "Tabela de minimizacao grande demais."); goto fim; }
     distintos = calloc(n * n, 1);
     if (!distintos) { erro_definir(erro, "Memoria insuficiente para tabela de pares."); goto fim; }
+    /* A palavra vazia já distingue um estado final de um estado não final. */
     for (i = 0; i < n; ++i)
         for (j = 0; j < i; ++j) {
             int fi = lista_contem(&completo.finais, completo.estados.itens[alcancaveis[i]]);

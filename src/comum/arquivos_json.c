@@ -9,17 +9,20 @@
 
 typedef struct { const char *inicio, *atual; Erro *erro; } LeitorJSON;
 
+/* Associa o erro à posição em bytes no JSON. */
 static int falhar(LeitorJSON *leitor, const char *mensagem)
 {
     return erro_definir(leitor->erro, "JSON, byte %zu: %s",
                         (size_t)(leitor->atual - leitor->inicio), mensagem);
 }
 
+/* Avança pelos caracteres de espaço permitidos entre os elementos do JSON. */
 static void espacos(LeitorJSON *leitor)
 {
     while (*leitor->atual && strchr(" \t\r\n", *leitor->atual)) ++leitor->atual;
 }
 
+/* Consome o delimitador se ele for o próximo caractere depois dos espaços. */
 static int aceitar(LeitorJSON *leitor, char esperado)
 {
     espacos(leitor);
@@ -28,6 +31,7 @@ static int aceitar(LeitorJSON *leitor, char esperado)
     return 1;
 }
 
+/* Exige um delimitador e registra sua posição esperada em caso de erro. */
 static int exigir(LeitorJSON *leitor, char esperado)
 {
     if (aceitar(leitor, esperado)) return 1;
@@ -35,6 +39,7 @@ static int exigir(LeitorJSON *leitor, char esperado)
                         (size_t)(leitor->atual - leitor->inicio), esperado);
 }
 
+/* Lê os quatro dígitos hexadecimais de um escape Unicode. */
 static int hexadecimal4(LeitorJSON *leitor, unsigned *valor)
 {
     int i;
@@ -52,6 +57,7 @@ static int hexadecimal4(LeitorJSON *leitor, unsigned *valor)
     return 1;
 }
 
+/* Codifica o ponto de código em UTF-8 e o acrescenta ao texto lido. */
 static int adicionar_unicode(Buffer *buffer, unsigned codigo, Erro *erro)
 {
     char bytes[5] = {0};
@@ -73,6 +79,7 @@ static int adicionar_unicode(Buffer *buffer, unsigned codigo, Erro *erro)
     return buffer_adicionar(buffer, bytes, erro);
 }
 
+/* Interpreta os escapes do JSON e retorna uma string alocada em UTF-8. */
 static char *ler_string(LeitorJSON *leitor)
 {
     Buffer texto = {0};
@@ -123,22 +130,30 @@ erro:
     return NULL;
 }
 
-static int ler_lista(LeitorJSON *leitor, ListaStrings *lista)
+/* Lê conjuntos do autômato ou sequências de símbolos que preservam repetições. */
+static int ler_lista(LeitorJSON *leitor, ListaStrings *lista, int preservar_repeticoes)
 {
     if (!exigir(leitor, '[')) return 0;
     if (aceitar(leitor, ']')) return 1;
     do {
         char *item = ler_string(leitor);
-        int ok;
         if (!item) return 0;
-        ok = lista_adicionar(lista, item, leitor->erro);
-        free(item);
-        if (!ok) return 0;
+        if (preservar_repeticoes) {
+            char **itens = memoria_vetor(lista->itens, lista->quantidade + 1, sizeof *itens);
+            if (!itens) { free(item); return erro_definir(leitor->erro, "Memoria insuficiente."); }
+            lista->itens = itens;
+            lista->itens[lista->quantidade++] = item;
+        } else {
+            int ok = lista_adicionar(lista, item, leitor->erro);
+            free(item);
+            if (!ok) return 0;
+        }
         if (aceitar(leitor, ']')) return 1;
         if (!exigir(leitor, ',')) return 0;
     } while (1);
 }
 
+/* Lê cada transição na ordem origem, destino e símbolo. */
 static int ler_transicoes(LeitorJSON *leitor, Automato *automato)
 {
     if (!exigir(leitor, '[')) return 0;
@@ -160,9 +175,10 @@ static int ler_transicoes(LeitorJSON *leitor, Automato *automato)
     } while (1);
 }
 
+/* Identifica as chaves pelo nome e verifica os campos obrigatórios e duplicados. */
 static int ler_corpo(LeitorJSON *leitor, Automato *automato)
 {
-    const char *campos[] = {"alfabeto", "estados", "estados-finais", "estados-iniciais", "transicoes"};
+    const char *campos[] = {"alfabeto", "estados", "estados-finais", "estados-iniciais", "transicoes", "descricao"};
     ListaStrings *listas[] = {&automato->alfabeto, &automato->estados, &automato->finais, &automato->iniciais};
     unsigned encontrados = 0;
     if (!exigir(leitor, '{')) return 0;
@@ -172,20 +188,46 @@ static int ler_corpo(LeitorJSON *leitor, Automato *automato)
         size_t indice;
         int ok;
         if (!chave) return 0;
-        for (indice = 0; indice < 5; ++indice) if (!strcmp(chave, campos[indice])) break;
+        for (indice = 0; indice < 6; ++indice) if (!strcmp(chave, campos[indice])) break;
         free(chave);
-        if (indice == 5) return falhar(leitor, "Campo nao previsto no padrao.");
+        if (indice == 6) return falhar(leitor, "Campo nao previsto no padrao.");
         if (encontrados & (1u << indice)) return falhar(leitor, "Campo duplicado.");
         encontrados |= 1u << indice;
         if (!exigir(leitor, ':')) return 0;
-        ok = indice == 4 ? ler_transicoes(leitor, automato) : ler_lista(leitor, listas[indice]);
+        if (indice == 5) {
+            /* Metadado da entrada: nao acompanha resultados de transformacoes. */
+            char *descricao = ler_string(leitor);
+            ok = descricao != NULL;
+            free(descricao);
+        } else {
+            ok = indice == 4 ? ler_transicoes(leitor, automato) : ler_lista(leitor, listas[indice], 0);
+        }
         if (!ok) return 0;
         if (aceitar(leitor, '}')) break;
         if (!exigir(leitor, ',')) return 0;
     } while (1);
-    return encontrados == 31u ? 1 : falhar(leitor, "Faltam campos obrigatorios.");
+    return (encontrados & 31u) == 31u ? 1 : falhar(leitor, "Faltam campos obrigatorios.");
 }
 
+/* Lê a lista JSON inteira antes de substituir a sequência de saída. */
+int ler_sequencia_json(const char *texto, ListaStrings *saida, Erro *erro)
+{
+    LeitorJSON leitor = {texto, texto, erro};
+    ListaStrings sequencia = {0};
+    int ok;
+    if (!utf8_valido(texto)) return erro_definir(erro, "Sequencia nao esta em UTF-8 valido.");
+    if (strncmp(texto, "\xEF\xBB\xBF", 3) == 0) leitor.atual += 3;
+    ok = ler_lista(&leitor, &sequencia, 1);
+    espacos(&leitor);
+    if (ok && *leitor.atual) ok = falhar(&leitor, "Dados depois da sequencia de simbolos.");
+    if (ok) {
+        lista_liberar(saida);
+        *saida = sequencia;
+    } else lista_liberar(&sequencia);
+    return ok;
+}
+
+/* Monta o autômato em uma estrutura temporária e substitui a saída após validar. */
 int automato_ler_json(const char *texto, Automato *saida, Erro *erro)
 {
     Automato temporario;
@@ -204,6 +246,8 @@ int automato_ler_json(const char *texto, Automato *saida, Erro *erro)
     ok = exigir(&leitor, ':') && ler_corpo(&leitor, &temporario) && exigir(&leitor, '}');
     espacos(&leitor);
     if (ok && *leitor.atual) ok = falhar(&leitor, "Dados depois do objeto externo.");
+    /* A validação após a leitura completa permite referenciar estados e símbolos
+       declarados mais adiante no mesmo objeto. */
     if (ok) ok = automato_validar(&temporario, erro);
     if (ok) {
         automato_liberar(saida);
@@ -212,6 +256,7 @@ int automato_ler_json(const char *texto, Automato *saida, Erro *erro)
     return ok;
 }
 
+/* Aplica os escapes de JSON às aspas, barras invertidas e caracteres de controle. */
 static int escrever_string(Buffer *buffer, const char *texto, Erro *erro)
 {
     const unsigned char *p = (const unsigned char *)texto;
@@ -228,6 +273,7 @@ static int escrever_string(Buffer *buffer, const char *texto, Erro *erro)
     return buffer_caractere(buffer, '"', erro);
 }
 
+/* Serializa uma lista de strings na ordem armazenada. */
 static int escrever_lista(Buffer *buffer, const ListaStrings *lista, Erro *erro)
 {
     size_t i;
@@ -239,6 +285,7 @@ static int escrever_lista(Buffer *buffer, const ListaStrings *lista, Erro *erro)
     return buffer_caractere(buffer, ']', erro);
 }
 
+/* Produz o JSON no padrão da entrega. O chamador libera o texto alocado. */
 int automato_escrever_json(const Automato *automato, char **texto, Erro *erro)
 {
     const char *campos[] = {"alfabeto", "estados", "estados-finais", "estados-iniciais"};
@@ -269,7 +316,7 @@ falha:
     return 0;
 }
 
-/* Os caminhos tambem aceitam UTF-8 no Windows; o conteudo nao usa pagina ANSI. */
+/* Abre em modo binário e converte o caminho UTF-8 para a API do Windows. */
 static FILE *abrir_arquivo(const char *caminho, const char *modo)
 {
 #ifdef _WIN32
@@ -288,6 +335,7 @@ static FILE *abrir_arquivo(const char *caminho, const char *modo)
 #endif
 }
 
+/* Testa se o caminho pode ser aberto para leitura. */
 int arquivo_json_existe(const char *caminho)
 {
     FILE *arquivo = abrir_arquivo(caminho, "rb");
@@ -296,6 +344,7 @@ int arquivo_json_existe(const char *caminho)
     return 1;
 }
 
+/* Lê o arquivo em blocos e recusa bytes NUL antes de interpretar o JSON. */
 int automato_carregar_json(const char *caminho, Automato *saida, Erro *erro)
 {
     FILE *arquivo = abrir_arquivo(caminho, "rb");
@@ -316,6 +365,7 @@ int automato_carregar_json(const char *caminho, Automato *saida, Erro *erro)
     return ok;
 }
 
+/* Valida e serializa o autômato antes de gravar o JSON no caminho informado. */
 int automato_salvar_json(const Automato *automato, const char *caminho, Erro *erro)
 {
     char *texto;

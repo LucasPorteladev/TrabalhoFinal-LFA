@@ -1,6 +1,7 @@
 #include "complemento.h"
 #include "../comum/operacoes_auxiliares.h"
 
+/* Aceita, sobre o alfabeto declarado, as palavras rejeitadas pelo AFD original. */
 int complemento_afd(const Automato *entrada, Automato *saida, Erro *erro)
 {
     Automato resultado = {0};

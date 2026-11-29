@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+/* Localiza o estado para acessar sua posição no vetor do subconjunto. */
 static size_t indice_estado(const Automato *automato, const char *nome)
 {
     size_t i;
@@ -30,6 +31,7 @@ static void fecho_lambda(const Automato *automato, unsigned char *conjunto)
     } while (mudou);
 }
 
+/* Guarda uma cópia do subconjunto recém-descoberto e dá a ele um nome no AFD. */
 static int registrar_conjunto(unsigned char ***conjuntos, size_t *quantidade,
                               const unsigned char *novo, size_t estados,
                               Automato *afd, Erro *erro)
@@ -47,6 +49,7 @@ static int registrar_conjunto(unsigned char ***conjuntos, size_t *quantidade,
     return lista_adicionar(&afd->estados, nome, erro);
 }
 
+/* Determiniza o AFN por construção de subconjuntos, incluindo os fechos λ. */
 int converter_afn_afd(const Automato *entrada, Automato *saida, Erro *erro)
 {
     Automato afd;
@@ -62,6 +65,7 @@ int converter_afn_afd(const Automato *entrada, Automato *saida, Erro *erro)
         if (!lista_adicionar(&afd.alfabeto, entrada->alfabeto.itens[i], erro)) goto fim;
     for (i = 0; i < entrada->iniciais.quantidade; ++i)
         proximo[indice_estado(entrada, entrada->iniciais.itens[i])] = 1;
+    /* D0 representa o fecho λ do conjunto de estados iniciais do AFN. */
     fecho_lambda(entrada, proximo);
     if (!registrar_conjunto(&conjuntos, &quantidade, proximo, estados, &afd, erro) ||
         !lista_adicionar(&afd.iniciais, "D0", erro)) goto fim;

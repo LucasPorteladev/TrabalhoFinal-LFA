@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+/* Absorve os efeitos de λ nos estados finais e nas transições com símbolos. */
 int eliminar_lambda(const Automato *entrada, Automato *saida, Erro *erro)
 {
     Automato resultado = {0};

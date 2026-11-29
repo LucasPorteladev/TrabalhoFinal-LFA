@@ -8,6 +8,7 @@
 #include "../exercicio8/subtracao.h"
 #include "../exercicio9/complemento.h"
 
+/* Encaminha as operações que geram autômatos ao algoritmo correspondente. */
 int executar_operacao(int opcao, const Automato *a, const Automato *b, Automato *saida, Erro *erro)
 {
     switch (opcao) {

@@ -10,10 +10,10 @@
 *.a
 *.so
 *.dll
-testes/temporario_lfa_*.json
-testes/exportacao_*.json
+__pycache__/
 
 # Arquivos locais do editor e do sistema operacional.
+/.vscode/
 *.swp
 *.swo
 *~

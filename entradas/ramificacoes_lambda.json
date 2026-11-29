@@ -1,0 +1,18 @@
+{ "automato1" : {
+  "alfabeto": ["a", "b"],
+  "estados": ["INICIAL0", "INICIAL1", "A0", "A1", "AF", "B0", "B1", "B2", "BF"],
+  "estados-finais": ["AF", "BF"],
+  "estados-iniciais": ["INICIAL0", "INICIAL1"],
+  "transicoes":[
+    ["INICIAL0", "A0", "Lambda"],
+    ["A0", "A1", "eps"],
+    ["A1", "A0", "λ"],
+    ["A1", "AF", "ε"],
+    ["A1", "A1", "a"],
+    ["INICIAL1", "B0", "e"],
+    ["B0", "B1", "b"],
+    ["B1", "B2", "b"],
+    ["B2", "BF", "EPSILON"],
+    ["BF", "B2", "b"]
+  ]
+} }

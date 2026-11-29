@@ -1,6 +1,7 @@
 #include "multiplos_iniciais.h"
 #include "../comum/operacoes_auxiliares.h"
 
+/* Reúne vários estados iniciais em um único ponto de partida, preservando a linguagem. */
 int converter_multiplos_iniciais(const Automato *entrada, Automato *saida, Erro *erro)
 {
     Automato resultado = {0};
@@ -12,6 +13,7 @@ int converter_multiplos_iniciais(const Automato *entrada, Automato *saida, Erro 
         !lista_adicionar(&resultado.estados, inicial, erro)) goto falha;
     lista_liberar(&resultado.iniciais);
     if (!lista_adicionar(&resultado.iniciais, inicial, erro)) goto falha;
+    /* O novo inicial alcança cada inicial antigo sem consumir um símbolo. */
     for (i = 0; i < entrada->iniciais.quantidade; ++i)
         if (!automato_adicionar_transicao(&resultado, inicial, entrada->iniciais.itens[i], "lambda", erro)) goto falha;
     automato_liberar(saida);

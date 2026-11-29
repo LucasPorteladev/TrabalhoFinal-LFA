@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Execute operações com autômatos finitos e visualize os resultados do núcleo em C.">
+    <title>Laboratório de Autômatos | LFA</title>
+    <link rel="stylesheet" href="/estilo.css">
+    <script src="/interface.js" type="module"></script>
+</head>
+<body>
+    <header class="barra">
+        <div class="container barra-conteudo">
+            <div class="marca">
+                <span class="marca-grafo" aria-hidden="true"><i></i><i></i><i></i></span>
+                <strong>LFA</strong>
+                <span class="marca-divisor" aria-hidden="true"></span>
+                <span>Autômatos finitos</span>
+            </div>
+            <button class="botao secundario ajuda" id="abrir-ajuda" type="button">Formato JSON</button>
+        </div>
+    </header>
+
+    <main class="container">
+        <div class="introducao">
+            <h1>Laboratório de autômatos</h1>
+            <p>Carregue um JSON ou escolha um arquivo de entradas/.</p>
+        </div>
+        <div class="bancada">
+            <section class="cartao configuracao" aria-labelledby="titulo-configuracao">
+                <div class="cartao-cabecalho">
+                    <h2 id="titulo-configuracao">Configuração</h2>
+                </div>
+                <form id="formulario-operacao">
+                    <div class="bloco">
+                        <label for="operacao">Operação</label>
+                        <select id="operacao" aria-describedby="descricao-operacao"></select>
+                        <p class="auxiliar" id="descricao-operacao"></p>
+                    </div>
+                    <div id="operandos"></div>
+                    <fieldset class="bloco" id="area-palavra" hidden>
+                        <legend>Palavra</legend>
+                        <label class="rotulo-secundario" for="formato-palavra">Formato da entrada</label>
+                        <select id="formato-palavra">
+                            <option value="texto">Texto</option>
+                            <option value="simbolos">Lista JSON de símbolos</option>
+                        </select>
+                        <label class="visualmente-oculto" for="palavra">Palavra a testar</label>
+                        <textarea id="palavra" rows="2" spellcheck="false" aria-describedby="ajuda-palavra"></textarea>
+                        <p class="auxiliar" id="ajuda-palavra"></p>
+                    </fieldset>
+                    <div class="acoes-formulario">
+                        <button class="botao primario" id="executar" type="submit" disabled>Executar operação</button>
+                    </div>
+                </form>
+            </section>
+
+            <section class="cartao area-resultado" aria-labelledby="titulo-resultado">
+                <div class="cartao-cabecalho cabecalho-resultado">
+                    <div>
+                        <h2 id="titulo-resultado">Visualização</h2>
+                        <p class="auxiliar" id="resumo-resultado">Carregue um autômato para inspecioná-lo.</p>
+                    </div>
+                    <div class="acoes-resultado">
+                        <button class="botao secundario" id="reutilizar" type="button" disabled>Usar como A</button>
+                        <button class="botao baixar" id="salvar" type="button" disabled>Salvar JSON</button>
+                        <button class="botao secundario" id="baixar" type="button" disabled>Baixar JSON</button>
+                    </div>
+                </div>
+                <div class="notificacao" id="aviso" role="status" hidden></div>
+                <div class="painel-visual" id="painel-visual" hidden>
+                    <dl class="metricas">
+                        <div><dt>Estados</dt><dd id="total-estados">0</dd></div>
+                        <div><dt>Transições</dt><dd id="total-transicoes">0</dd></div>
+                        <div><dt>Símbolos</dt><dd id="total-simbolos">0</dd></div>
+                        <div><dt>Estados finais</dt><dd id="total-finais">0</dd></div>
+                    </dl>
+                    <div class="barra-visual">
+                        <div class="abas" id="abas" role="group" aria-label="Visualização">
+                            <button type="button" data-visao="diagrama" aria-pressed="true">Diagrama</button>
+                            <button type="button" data-visao="transicoes" aria-pressed="false">Transições</button>
+                            <button type="button" data-visao="json" aria-pressed="false">JSON</button>
+                        </div>
+                        <label class="seletor-visual">Exibir <select id="origem-visual"></select></label>
+                    </div>
+                    <div class="conteudo-visual" data-painel="diagrama">
+                        <div class="diagrama" id="diagrama">
+                            <canvas id="grafico" role="img" aria-label="Diagrama de estados e transições"></canvas>
+                            <p class="auxiliar aviso-diagrama" id="aviso-diagrama" hidden></p>
+                        </div>
+                        <div class="legenda" id="legenda">
+                            <span><i class="simbolo-inicial" aria-hidden="true"></i> Estado inicial</span>
+                            <span><i class="simbolo-final" aria-hidden="true"></i> Estado final</span>
+                            <span><b aria-hidden="true">λ</b> Transição vazia</span>
+                        </div>
+                    </div>
+                    <div class="conteudo-visual" data-painel="transicoes" hidden>
+                        <p id="lista-estados" class="resumo-estados"></p>
+                        <div class="tabela">
+                            <table>
+                                <caption class="visualmente-oculto">Transições do autômato exibido</caption>
+                                <thead><tr><th scope="col">Origem</th><th scope="col">Símbolo</th><th scope="col">Destino</th></tr></thead>
+                                <tbody id="lista-transicoes"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="conteudo-visual" data-painel="json" hidden>
+                        <pre class="painel-json"><code id="json-atual"></code></pre>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <template id="modelo-operando">
+        <fieldset class="bloco operando">
+            <legend></legend>
+            <label class="rotulo-secundario">Arquivos em entradas/</label>
+            <select class="seletor-exemplo"></select>
+            <div class="arquivo-atual">
+                <span class="icone-arquivo" aria-hidden="true">{ }</span>
+                <div><strong class="nome-arquivo">Nenhum arquivo</strong><span class="tipo-arquivo"></span></div>
+            </div>
+            <div class="acoes-arquivo">
+                <button type="button" class="botao secundario abrir-arquivo">Carregar JSON</button>
+                <button type="button" class="botao secundario editar-arquivo">Editar JSON</button>
+                <input type="file" class="escolher-arquivo" accept=".json,application/json" hidden>
+            </div>
+        </fieldset>
+    </template>
+
+    <dialog id="dialogo-json" aria-labelledby="titulo-editor">
+        <form id="formulario-json" class="corpo-dialogo">
+            <h2 id="titulo-editor">Editar autômato</h2>
+            <label class="visualmente-oculto" for="editor-json">JSON do autômato</label>
+            <textarea id="editor-json" rows="13" spellcheck="false" required></textarea>
+            <p id="erro-editor" class="notificacao erro" role="alert" hidden></p>
+            <div class="acoes-dialogo">
+                <button type="button" class="botao secundario" id="cancelar-json">Cancelar</button>
+                <button type="submit" class="botao primario" id="aplicar-json">Aplicar JSON</button>
+            </div>
+        </form>
+    </dialog>
+    <dialog id="dialogo-saida" aria-labelledby="titulo-saida">
+        <form id="formulario-saida" class="corpo-dialogo">
+            <h2 id="titulo-saida">Salvar em <code>saidas/</code></h2>
+            <label for="nome-saida">Nome do arquivo</label>
+            <input id="nome-saida" type="text" spellcheck="false" autocomplete="off" required>
+            <p id="erro-saida" class="notificacao erro" role="alert" hidden></p>
+            <div class="acoes-dialogo">
+                <button type="button" class="botao secundario" id="cancelar-saida">Cancelar</button>
+                <button type="submit" class="botao primario" id="confirmar-saida">Salvar</button>
+            </div>
+        </form>
+    </dialog>
+    <dialog id="dialogo-ajuda" aria-labelledby="titulo-ajuda">
+        <form class="corpo-dialogo" method="dialog">
+            <h2 id="titulo-ajuda">Formato JSON</h2>
+            <p>Use um objeto <code>automato1</code>. Cada transição segue a ordem <code>[origem, destino, símbolo]</code>.</p>
+            <pre class="painel-json"><code>{ "automato1" : {
+  "alfabeto": ["a"],
+  "estados": ["Q0", "Q1"],
+  "estados-finais": ["Q1"],
+  "estados-iniciais": ["Q0"],
+  "transicoes": [
+    ["Q0", "Q1", "a"]
+  ]
+} }</code></pre>
+            <p>Use <code>lambda</code> como rótulo de transição vazia. Na opção 5, uma lista como <code>["a b", " "]</code> preserva cada símbolo e <code>[]</code> representa a palavra vazia.</p>
+            <div class="acoes-dialogo"><button class="botao primario">Fechar</button></div>
+        </form>
+    </dialog>
+</body>
+</html>

@@ -3,11 +3,13 @@
 #include <stdlib.h>
 #include <string.h>
 
+/* Prepara um autômato vazio para receber dados ou ser liberado. */
 void automato_inicializar(Automato *automato)
 {
     memset(automato, 0, sizeof *automato);
 }
 
+/* Libera as strings e o vetor e deixa a lista vazia. */
 void lista_liberar(ListaStrings *lista)
 {
     size_t i;
@@ -16,6 +18,7 @@ void lista_liberar(ListaStrings *lista)
     memset(lista, 0, sizeof *lista);
 }
 
+/* Libera as listas e as transições que pertencem ao autômato. */
 void automato_liberar(Automato *automato)
 {
     size_t i;
@@ -32,6 +35,7 @@ void automato_liberar(Automato *automato)
     automato_inicializar(automato);
 }
 
+/* Busca pelo texto exato, respeitando maiúsculas e minúsculas. */
 int lista_contem(const ListaStrings *lista, const char *texto)
 {
     size_t i;
@@ -40,6 +44,7 @@ int lista_contem(const ListaStrings *lista, const char *texto)
     return 0;
 }
 
+/* Copia o texto se ele ainda não estiver presente, pois a lista é um conjunto. */
 int lista_adicionar(ListaStrings *lista, const char *texto, Erro *erro)
 {
     char **novo;
@@ -54,6 +59,7 @@ int lista_adicionar(ListaStrings *lista, const char *texto, Erro *erro)
     return 1;
 }
 
+/* Compara os nomes alternativos de λ sem distinção entre maiúsculas e minúsculas. */
 static int igual_sem_maiusculas(const char *a, const char *b)
 {
     while (*a && *b) {
@@ -62,6 +68,7 @@ static int igual_sem_maiusculas(const char *a, const char *b)
     return *a == *b;
 }
 
+/* Reconhece os rótulos reservados para transições vazias. */
 int simbolo_lambda(const char *simbolo)
 {
     return strcmp(simbolo, "e") == 0 || igual_sem_maiusculas(simbolo, "eps") ||
@@ -69,6 +76,7 @@ int simbolo_lambda(const char *simbolo)
         strcmp(simbolo, "\xCE\xBB") == 0 || strcmp(simbolo, "\xCE\xB5") == 0;
 }
 
+/* Registra uma cópia da tripla quando ainda não existe uma transição idêntica. */
 int automato_adicionar_transicao(Automato *automato, const char *origem,
                                 const char *destino, const char *simbolo, Erro *erro)
 {
@@ -96,6 +104,7 @@ int automato_adicionar_transicao(Automato *automato, const char *origem,
     return 1;
 }
 
+/* Confere a estrutura e a consistência entre estados, alfabeto e transições. */
 int automato_validar(const Automato *automato, Erro *erro)
 {
     size_t i, j;
@@ -127,6 +136,7 @@ int automato_validar(const Automato *automato, Erro *erro)
     return 1;
 }
 
+/* Copia listas e transições para que origem e saída tenham memória própria. */
 int automato_copiar(const Automato *origem, Automato *saida, Erro *erro)
 {
     Automato copia = {0};
