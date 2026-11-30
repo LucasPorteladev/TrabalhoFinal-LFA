@@ -36,6 +36,12 @@ com o caminho do seu compilador, como `"..\ferramentas\bin\gcc.exe"`.
 ```powershell
 .\compilar.ps1 -Executar
 ```
+ou 
+
+```powershell
+.\compilar.ps1 -CompilerPath C:\msys64\ucrt64\bin\gcc.exe -Executar
+```
+Caso o gcc não seja encontrado.
 
 O comando compila e abre o menu. Para abrir novamente o executável já
 compilado, rode `.\bin\lfa.exe` na raiz.
